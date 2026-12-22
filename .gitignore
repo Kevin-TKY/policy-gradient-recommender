@@ -1,0 +1,51 @@
+# Assignment handout and Colab template with saved execution metadata
+/PA1.md
+/colab_run.ipynb
+
+# Python environments, bytecode, and packaging artifacts
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.ipynb_checkpoints/
+
+# Local editor / agent configuration and OS files
+.vscode/
+.idea/
+.agents/
+.codex/
+.DS_Store
+._*
+*.swp
+*.swo
+
+# Credentials and machine-local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+
+# Generated experiment outputs and submission archives
+figures/
+outputs/
+results/
+checkpoints/
+runs/
+wandb/
+*.log
+*.pt
+*.pth
+*.ckpt
+submit.zip
