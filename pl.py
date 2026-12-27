@@ -187,12 +187,16 @@ def train_PLPolicy_efficiently(
     ranking_length: int = 1,
     learning_rate: float = 1e-3,
     weight_decay: float = 1e-5,
+    eval_every: int = 1,
+    eval_samples: int = 10000,
 ):
+    if n_steps < 1 or eval_every < 1 or eval_samples < 1:
+        raise ValueError("n_steps, eval_every, and eval_samples must be positive")
     optimizer = torch.optim.Adagrad(
         policy.base_model.parameters(), lr=learning_rate, weight_decay=weight_decay
     )
     train_losses = torch.zeros((n_steps,))
-    eval_values = torch.zeros((n_steps,))
+    eval_values = torch.zeros(((n_steps + eval_every - 1) // eval_every,))
 
     training_start = time.time()
 
@@ -230,7 +234,8 @@ def train_PLPolicy_efficiently(
         train_losses[i] = loss.item()
 
         # if it is too slow, maybe we can log eval values per 100 steps each, for example
-        eval_values[i] = env.evaluate(policy, n_samples=10000, ranking_length=ranking_length)
+        if i % eval_every == 0:
+            eval_values[i // eval_every] = env.evaluate(policy, n_samples=eval_samples, ranking_length=ranking_length)
 
     training_end = time.time()
     compute_time = training_end - training_start
@@ -248,12 +253,16 @@ def train_PLPolicy_autoregressively(
     ranking_length: int = 1,
     learning_rate: float = 1e-3,
     weight_decay: float = 1e-5,
+    eval_every: int = 1,
+    eval_samples: int = 10000,
 ):
+    if n_steps < 1 or eval_every < 1 or eval_samples < 1:
+        raise ValueError("n_steps, eval_every, and eval_samples must be positive")
     optimizer = torch.optim.Adagrad(
         policy.base_model.parameters(), lr=learning_rate, weight_decay=weight_decay
     )
     train_losses = torch.zeros((n_steps,))
-    eval_values = torch.zeros((n_steps,))
+    eval_values = torch.zeros(((n_steps + eval_every - 1) // eval_every,))
 
     training_start = time.time()
 
@@ -294,7 +303,8 @@ def train_PLPolicy_autoregressively(
         train_losses[i] = loss.item()
 
         # if it is too slow, maybe we can log eval values per 100 steps each, for example
-        eval_values[i] = env.evaluate(policy, n_samples=10000, ranking_length=ranking_length)
+        if i % eval_every == 0:
+            eval_values[i // eval_every] = env.evaluate(policy, n_samples=eval_samples, ranking_length=ranking_length)
 
     training_end = time.time()
     compute_time = training_end - training_start

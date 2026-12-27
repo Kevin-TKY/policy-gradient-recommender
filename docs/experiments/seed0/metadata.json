@@ -1,0 +1,36 @@
+{
+  "python": "3.12.14 (main, Aug 12 2026, 13:57:54) [Clang 21.0.0 (clang-2100.1.1.101)]",
+  "pytorch": "2.16.0",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "cpu": "Apple M5 Max",
+  "threads": 1,
+  "interop_threads": 1,
+  "device": "cpu",
+  "n_users": 300,
+  "n_dim": 10,
+  "model_dim": 14,
+  "batch_size": 128,
+  "optimizer": "Adagrad",
+  "weight_decay": 1e-05,
+  "reward_type": "rating",
+  "reward_noise": 1.0,
+  "args": {
+    "steps": 2000,
+    "seeds": [
+      0
+    ],
+    "eval_every": 100,
+    "eval_samples": 1000,
+    "final_samples": 10000,
+    "threads": 1,
+    "output": "docs/experiments/seed0"
+  },
+  "source_sha256": {
+    "base.py": "f0fc3bbf75cd905ad1e54289323017bf9b031a42e69203410fa7ace32bec91bb",
+    "env.py": "9c47fe2be3d75704809ffbbea342912fe024ab097793d613abd54ceac1af8b0c",
+    "models.py": "6f416318d4a2fa9680387e05291268efaa89c91d9340cf2e0083361bd7065979",
+    "pg.py": "9c49ff137ace9422c533311d7f3165d776a0ba6f6190042f917dfa6e5cdf01d3",
+    "pl.py": "8bbefa353d7a53476681173f635a16d3e558bd53c358c2753c94d20e1937c3d0",
+    "experiments.py": "d5157aae4501c0ff98f579728058b5aded9b5675b2901cb9450d7d51b5804eb6"
+  }
+}

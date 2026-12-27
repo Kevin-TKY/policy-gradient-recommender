@@ -2,6 +2,9 @@
 /PA1.md
 /colab_run.ipynb
 
+# Local Chinese README
+/README.zh-TW.md
+
 # Python environments, bytecode, and packaging artifacts
 .venv/
 venv/

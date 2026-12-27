@@ -88,13 +88,15 @@ def train_SoftmaxPolicy(
     batch_size: int = 32,
     ranking_length: int = 1,
     learning_rate: float = 1e-3,
-    weight_decay: float = 1e-5
+    weight_decay: float = 1e-5,
+    eval_every: int = 100,
+    eval_samples: int = 1000,
 ):
+    if n_steps < 1 or eval_every < 1 or eval_samples < 1:
+        raise ValueError("n_steps, eval_every, and eval_samples must be positive")
     optimizer = torch.optim.Adagrad(policy.base_model.parameters(), lr=learning_rate, weight_decay=weight_decay)
     train_losses = torch.zeros((n_steps, ))
 
-    eval_envs = 1000
-    eval_every = 100
     eval_values = torch.zeros(((n_steps + eval_every - 1) // eval_every, ))
 
     training_start = time.time()
@@ -131,8 +133,8 @@ def train_SoftmaxPolicy(
         train_losses[i] = loss.item()
 
         # if it is too slow, maybe we can log eval values per 100 steps each, for example
-        if i%100 == 0:
-            eval_values[i//eval_every] = env.evaluate(policy, n_samples=eval_envs, ranking_length=ranking_length)
+        if i % eval_every == 0:
+            eval_values[i//eval_every] = env.evaluate(policy, n_samples=eval_samples, ranking_length=ranking_length)
 
     training_end = time.time()
     compute_time = training_end - training_start

@@ -1,9 +1,9 @@
 from setuptools import setup
 
 setup(
-    name="rl_pa1",
+    name="policy-gradient-recommender",
     version="0.1.0",
-    description="Policy gradient & Plackett-Luce ranking assignment (PG / PL)",
+    description="REINFORCE and Plackett-Luce recommendation policies with reproducible experiments",
     python_requires=">=3.9",
     py_modules=[
         "base",
@@ -12,6 +12,7 @@ setup(
         "pg",
         "pl",
         "visualize",
+        "experiments",
         "test",
     ],
     install_requires=[
@@ -28,7 +29,8 @@ setup(
     },
     entry_points={
         "console_scripts": [
-            "rl-pa1-visualize=visualize:main",
+            "recommender-visualize=visualize:main",
+            "recommender-experiments=experiments:main",
         ],
     },
 )
