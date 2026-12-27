@@ -1,6 +1,6 @@
 # From single items to ranked lists
 
-[Project overview](../README.md) · [Experiment results](experiments/README.md)
+[Project overview](../README.md) · [Controlled experiments](experiments/controlled/README.md) · [Original benchmark](experiments/README.md)
 
 ## The recommendation problem
 
@@ -51,7 +51,13 @@ $$
 - **Sequential sampling** masks selected items with negative infinity, adds fresh independent Gumbel noise to the scores and takes the maximum at each position.
 - **Gumbel-top-k** adds one independent standard Gumbel draw to each item score and takes the k largest perturbed scores in descending order. The ordering has the same distribution as sequential draws without replacement.
 
-The samples agree in distribution for fixed scores. The two training procedures can learn different scores because they use different loss functions.
+The samples agree in distribution for fixed scores. Either sampler can be paired with the exact PL loss. The [controlled experiment](experiments/controlled/README.md) compares both before switching the loss to SwR.
+
+## Computing the exact loss in one batch
+
+Once a list is drawn, the remaining set at each position consists of the selected suffix and all items outside the list. For example, in a catalog of A, B, C and D, a sampled list [B, D, A] leaves C outside the list. The denominators include [B, D, A, C], then [D, A, C], then [A, C].
+
+In [exact_log_probs](../pl.py), a masked log-sum-exp combines all unselected items into one term. A reverse cumulative log-sum-exp over the selected scores and that final term supplies all denominators. This avoids rescoring the catalog at each position and avoids subtracting nearly equal probabilities. When the list covers the full catalog, the extra term is omitted.
 
 ## Where the approximation enters
 

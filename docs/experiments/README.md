@@ -1,6 +1,8 @@
-# Recommendation experiments
+# Original experiments · seed 0
 
 [Project overview](../../README.md) · [Methods](../methods.md) · [CSV](seed0/summary.csv) · [Run metadata](seed0/metadata.json)
+
+For the five-seed comparison that separates sampling from the loss and tunes both single-item objectives, see the [controlled experiments](controlled/README.md).
 
 Each of the 15 configurations ran for 2,000 updates with training seed 0. The simulator samples users uniformly. **Reward** estimates the expected sum of ratings across a sampled list. **Reward per item** divides that sum by the list length k.
 
@@ -56,7 +58,15 @@ By update 101, the policies trained at 0.1 and 1.0 had both reached a reward abo
 
 ## Reproduce the measurements
 
-After [installation](../../README.md#quick-start), run the [benchmark command](../../README.md#run-the-benchmark) from the project root. The command runs all 15 configurations sequentially. The recorded training loops took about nine minutes in total on the reference CPU.
+The [original revision](https://github.com/Kevin-TKY/policy-gradient-recommender/tree/4f184546f335b87e792d79386c136e1495389195) matches the source hashes in the recorded metadata. The current implementation shares the scorer and propagates training errors. After [installation](../../README.md#quick-start), run the same protocol from the project root.
+
+```bash
+python experiments.py --steps 2000 --seeds 0 --threads 1 \
+  --eval-every 100 --eval-samples 1000 --final-samples 10000 \
+  --output results/seed0
+```
+
+The command runs all 15 configurations sequentially. The recorded training loops took about nine minutes in total on the reference CPU.
 
 | Setting | Recorded value |
 | --- | --- |
