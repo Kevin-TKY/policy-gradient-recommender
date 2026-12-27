@@ -351,7 +351,7 @@ def plot_reward_curve(
     axes[0].set_xlabel("Training step")
     axes[0].set_ylabel("Expected reward")
 
-    axes[1].plot(_to_numpy(train_losses), color="#1f77b4", linewidth=1.0, alpha=0.85)
+    axes[1].plot(range(1, len(train_losses) + 1), _to_numpy(train_losses), color="#1f77b4", linewidth=1.0, alpha=0.85)
     axes[1].set_title(f"{title}: training loss")
     axes[1].set_xlabel("Training step")
     axes[1].set_ylabel("Loss")
@@ -451,10 +451,7 @@ def run_pg(
         n_users=n_users, n_items=n_items, model_dim=model_dim, reward_type="rating"
     )
     if use_baseline:
-        print(
-            "Note: --baseline requested, but train_SoftmaxPolicy has no use_baseline "
-            "param in this pg.py; training without baseline."
-        )
+        raise ValueError("This trainer does not implement a reward baseline.")
     print(
         f"Training SoftmaxPolicy (PG, {loss_type}, lr={learning_rate}) "
         f"for {steps} steps..."
@@ -469,7 +466,7 @@ def run_pg(
         learning_rate=learning_rate,
     )
     # train_SoftmaxPolicy logs eval every 100 steps
-    eval_steps = list(range(0, steps, 100))[: len(_to_numpy(evals))]
+    eval_steps = list(range(1, steps + 1, 100))[: len(_to_numpy(evals))]
     os.makedirs(save_dir, exist_ok=True)
     plot_reward_curve(
         eval_steps,
@@ -536,7 +533,7 @@ def run_pl(
             **train_kwargs,
         )
     # pl.py logs eval every training step
-    eval_steps = list(range(len(_to_numpy(evals))))
+    eval_steps = list(range(1, len(_to_numpy(evals)) + 1))
     os.makedirs(save_dir, exist_ok=True)
     plot_reward_curve(
         eval_steps,
@@ -599,7 +596,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--baseline",
         action="store_true",
-        help="PG only: use a batch-mean baseline in REINFORCE.",
+        help=argparse.SUPPRESS,
     )
     parser.add_argument(
         "--loss-type",
@@ -655,6 +652,9 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         parser.print_help()
         parser.error("--alg is required (PG or PL)")
 
+    if args.baseline:
+        parser.error("This trainer does not implement a reward baseline.")
+
     show = not args.no_show
     # Headless-friendly default when no display is available.
     if os.environ.get("DISPLAY") is None and os.environ.get("MPLBACKEND") is None:
@@ -681,8 +681,6 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             learning_rate=args.learning_rate,
         )
     else:
-        if args.baseline:
-            print("Note: --baseline is only used with --alg PG; ignoring for PL.")
         if args.loss_type != "PolicyGradient":
             print("Note: --loss-type is only used with --alg PG; ignoring for PL.")
         run_pl(

@@ -1,0 +1,29 @@
+{
+  "python": "3.12.16",
+  "torch": "2.16.0+cpu",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "device": "cpu",
+  "threads": 1,
+  "users": 128,
+  "items": 256,
+  "batch_size": 64,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "steps": 1000,
+  "evaluation_samples": 10000,
+  "timing_repeats": 100,
+  "source_sha256": {
+    "ablation.py": "8dee6a9f7f2dec63c98503442f47484be240af7452ae5e6e0274ea21e9f82ac2",
+    "env.py": "9c47fe2be3d75704809ffbbea342912fe024ab097793d613abd54ceac1af8b0c",
+    "base.py": "f0fc3bbf75cd905ad1e54289323017bf9b031a42e69203410fa7ace32bec91bb",
+    "pl.py": "e6fc78657c9446ebee0a0db602cca449266a5085b20ccaa9828e6bda1d11e3ec",
+    "models.py": "6f416318d4a2fa9680387e05291268efaa89c91d9340cf2e0083361bd7065979",
+    "experiments.py": "0a27ab948296fd0421bc1cd0f5b2d96060c2c56854403e03149afe5a73053d90",
+    "pg.py": "4e261510c5ed75f33e5b05f963083d3ef4cee1c31c9c6cb70f769ea817381f11"
+  }
+}

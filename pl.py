@@ -1,83 +1,65 @@
+"""Plackett–Luce ranking, exact list likelihoods and the SwR surrogate."""
+
 import time
 from dataclasses import dataclass
 from typing import Optional, Tuple
 
 import torch
-import torch.nn as nn
 
 from base import BasePolicy
 from env import RecEnv
+from models import TwoTowerModel, gumbel_noise_like
 
 
-class TwoTowerModel(nn.Module):
-    def __init__(
-        self,
-        n_users: int,
-        n_items: int,
-        dim_emb: int = 10,
-    ):
-        super().__init__()
-        self.n_users = n_users
-        self.n_items = n_items
-        self.dim_emb = dim_emb
+@torch.no_grad()
+def sample_ranking(logits: torch.Tensor, k: int, sampler: str) -> torch.Tensor:
+    """Draw a PL ranking from fixed [batch, catalog] scores without replacement."""
+    if not 1 <= k <= logits.size(1):
+        raise ValueError("k must be between 1 and the catalog size")
+    if sampler == "gumbel":
+        return (logits + gumbel_noise_like(logits)).topk(k, dim=1).indices
+    if sampler != "sequential":
+        raise ValueError(f"Unknown sampler: {sampler}")
 
-        self.user_encoder = nn.Embedding(n_users, dim_emb)
-        self.item_encoder = nn.Embedding(n_items, dim_emb)
-
-    def forward(
-        self,
-        user_ids: torch.Tensor,  # shape (batch_size, )
-        item_ids: Optional[torch.Tensor] = None,  # shape (batch_size, ) or shape (batch_size, ranking_length)
-        requires_grad: bool = True,  # should be True when regressing the reward and calculating the log prob, should be False when sampling actions
-        **kwargs,
-    ):
-        ### MAY NEED BATCH PROCESSING HERE (depending on # of items and memory capacity) ###
-        is_single_item = item_ids is not None and item_ids.dim() == 1
-
-        if item_ids is None:  # enumerate all actions, when sampling actions, otherwise (when regressing), item_ids should be provided
-            item_ids = torch.arange(self.n_items).unsqueeze(0)  # shape (dummy_dim, n_items) -> shape (batch_size, n_items)
-
-        if is_single_item:
-            item_ids = item_ids.unsqueeze(1)  # shape (batch_size, ) -> shape (batch_size, 1)
-
-        ### basic logic is: (1) encode users and items, respectively, (2) take inner product between them to score affinity between (user, item) pairs
-        if requires_grad:
-            learned_user_emb = self.user_encoder(user_ids)
-            learned_item_emb = self.item_encoder(item_ids)
-        else:
-            with torch.no_grad():
-                learned_user_emb = self.user_encoder(user_ids)
-                learned_item_emb = self.item_encoder(item_ids)
-
-        learned_user_emb = learned_user_emb.unsqueeze(1)  # shape (batch_size, dummy_dim, model_dim) -> shape (batch_size, n_items/ranking_length, model_dim)
-        logits = (learned_user_emb * learned_item_emb).sum(dim=-1)  # just taking inner products between two embeddings
-
-        if is_single_item:
-            logits = logits.squeeze(1)  # shape (batch_size, 1) -> shape (batch_size, )
-
-        return logits  # shape (batch_size, ) or shape (batch_size, n_items/ranking_length)
-#
+    remaining = logits.clone()
+    ranking = []
+    for _ in range(k):
+        choice = (remaining + gumbel_noise_like(remaining)).argmax(dim=1, keepdim=True)
+        remaining.scatter_(1, choice, -torch.inf)
+        ranking.append(choice)
+    return torch.cat(ranking, dim=1)
 
 
-def gumbel_noise_like(x: torch.Tensor):
-    """
-    Utility for g_i ~ G(0, 1), Gumbel noise for softmax trick
-    ---
-    Uses the shape of `x` to make a Gumbel distribution, returns a sample
-    """
-    return torch.distributions.Gumbel(torch.zeros_like(x), torch.ones_like(x)).sample()
+def exact_log_probs(logits: torch.Tensor, items: torch.Tensor) -> torch.Tensor:
+    """Conditional PL log probabilities for valid, distinct items in sampled order."""
+    selected = logits.gather(1, items)
+    k = items.size(1)
+    # At each position, the remaining catalog is the selected suffix plus
+    # the unselected items. Combine their mass in log space to avoid cancellation.
+    terms = selected
+    if k < logits.size(1):
+        rest = logits.scatter(1, items, -torch.inf).logsumexp(1, keepdim=True)
+        terms = torch.cat((selected, rest), dim=1)
+    log_z = torch.logcumsumexp(terms.flip(1), dim=1).flip(1)
+    return selected - log_z[:, :k]
+
+
+def swr_log_probs(logits: torch.Tensor, items: torch.Tensor) -> torch.Tensor:
+    """Score each selected item using the full catalog denominator."""
+    return logits.gather(1, items) - logits.logsumexp(1, keepdim=True)
 
 
 @dataclass
 class PlackettLucePolicy(BasePolicy):
-
     n_users: int = 1000
     n_items: int = 1000
     model_dim: int = 5
-    reward_type: str = RecEnv.reward_type #"rating"  # or "click"
+    reward_type: str = RecEnv.reward_type
 
     def __post_init__(self):
-        self.base_model = TwoTowerModel(self.n_users, self.n_items, dim_emb=self.model_dim)
+        self.base_model = TwoTowerModel(
+            self.n_users, self.n_items, dim_emb=self.model_dim
+        )
 
     def sample_action(
         self,
@@ -85,15 +67,13 @@ class PlackettLucePolicy(BasePolicy):
         ranking_length: int = 1,
         is_deterministic: bool = False,
     ):
-        # TODO 4.4: Implement the sample_action (do not propagate the gradient here, otherwise the optimization fails)
         if not 1 <= ranking_length <= self.n_items:
             raise ValueError("ranking_length must be between 1 and n_items")
         with torch.no_grad():
             logits = self.base_model(user_ids, requires_grad=False)
-            if not is_deterministic:
-                logits = logits + gumbel_noise_like(logits)
-            return logits.topk(ranking_length, dim=1).indices
-        # END TODO 4.4
+            if is_deterministic:
+                return logits.topk(ranking_length, dim=1).indices
+            return sample_ranking(logits, ranking_length, "gumbel")
 
     def calc_log_prob(
         self,
@@ -102,34 +82,22 @@ class PlackettLucePolicy(BasePolicy):
         is_joint_log_prob: bool = False,
     ):
 
-        logits = self.base_model(user_ids) 
-        ranking_length = item_ids.shape[1]
+        logits = self.base_model(user_ids)
 
-        # TODO 4.5: Implement the calc_log_prob
-        # SwR approximation: each position uses the full catalog denominator.
-        per_item_log_prob = logits.gather(1, item_ids) - torch.logsumexp(
-            logits, dim=1, keepdim=True
-        )
-        if is_joint_log_prob:
-            log_prob = per_item_log_prob.sum(dim=1)
-        else:
-            log_prob = per_item_log_prob
-        # END TODO 4.5
-
-        return log_prob
+        per_item_log_prob = swr_log_probs(logits, item_ids)
+        return per_item_log_prob.sum(dim=1) if is_joint_log_prob else per_item_log_prob
 
     def predict_value(
         self,
         user_ids: torch.Tensor,
         item_ids: torch.Tensor,
     ):
-        logits = self.base_model(user_ids, item_ids)  # need to propagate the gradient here
-         # apply some gating function to logit if necessary, e.g., when reward is binary "click"
-        if self.reward_type == "click":
-          value=torch.sigmoid(logits)
-        else:
-          value=logits
-        return value  # shape (batch_size, ranking_length)
+        logits = self.base_model(
+            user_ids, item_ids
+        )  # need to propagate the gradient here
+        return (
+            logits.sigmoid() if self.reward_type == "click" else logits
+        )  # shape (batch_size, ranking_length)
 
     def sample_action_given_state(
         self,
@@ -139,20 +107,17 @@ class PlackettLucePolicy(BasePolicy):
         user_ids, memory = state
 
         if memory is None:  # just sample item from softmax without conditioning
-            # TODO 4.3: Return the initial action under the same name as below.
-            action = self.sample_action(user_ids, ranking_length=1, is_deterministic=is_deterministic).squeeze(1)  # shape (batch_size, )
-            # END TODO 4.3
+            action = self.sample_action(
+                user_ids, ranking_length=1, is_deterministic=is_deterministic
+            ).squeeze(1)  # shape (batch_size, )
 
         else:
-            # TODO 4.3: Implement the sample_action_given_state
-            # Importantly, do not propagate the gradient here, otherwise the optimization fails
             with torch.no_grad():
                 logits = self.base_model(user_ids, requires_grad=False)
                 logits = logits.scatter(1, memory, float("-inf"))
                 if not is_deterministic:
                     logits = logits + gumbel_noise_like(logits)
                 action = logits.argmax(dim=1)
-            # END TODO 4.3
 
         return action
 
@@ -164,25 +129,24 @@ class PlackettLucePolicy(BasePolicy):
         user_ids, memory = state
 
         if memory is None:  # just sample item from softmax without conditioning
-            log_prob = self.calc_log_prob(user_ids, action.unsqueeze(1), is_joint_log_prob=True)  # shape (batch_size, )
+            log_prob = self.calc_log_prob(
+                user_ids, action.unsqueeze(1), is_joint_log_prob=True
+            )  # shape (batch_size, )
 
         else:
-            # TODO 4.2: Implement the calc_log_prob_given_state
             logits = self.base_model(user_ids, requires_grad=True)
             masked_logits = logits.scatter(1, memory, float("-inf"))
             selected = masked_logits.gather(1, action.unsqueeze(1)).squeeze(1)
             log_prob = selected - torch.logsumexp(masked_logits, dim=1)
-            # END TODO 4.2
 
         return log_prob
-
 
 
 def train_PLPolicy_efficiently(
     env: RecEnv,
     policy: PlackettLucePolicy,
     loss_type: str = "Regression",  # or "PolicyGradient"
-    n_steps: int = 10000,  # hyperparams are tentative, need to be checked
+    n_steps: int = 10000,
     batch_size: int = 32,
     ranking_length: int = 1,
     learning_rate: float = 1e-3,
@@ -204,38 +168,33 @@ def train_PLPolicy_efficiently(
         user_ids, item_ids, reward = env.sample_batch(
             policy, batch_size=batch_size, ranking_length=ranking_length
         )
-        agg_reward = reward.sum(dim=1)  # shape (batch_size,), ranking-wise reward r(c, σ)
+        agg_reward = reward.sum(
+            dim=1
+        )  # shape (batch_size,), ranking-wise reward r(c, σ)
 
         if loss_type == "Regression":
-            # TODO 4.5: Implement loss
             prediction = policy.predict_value(user_ids, item_ids)
             loss = ((prediction - reward.detach()) ** 2).mean()
-            # END TODO 4.5
 
         elif loss_type == "PolicyGradient":
-            # TODO 4.5: Implement loss
             log_prob = policy.calc_log_prob(user_ids, item_ids, is_joint_log_prob=True)
             loss = -(agg_reward.detach() * log_prob).mean()
-            # END TODO 4.5
 
         else:
             raise NotImplementedError()
 
         optimizer.zero_grad()
 
-        try:
-            with torch.autograd.set_detect_anomaly(True):
-                loss.backward()
-
-        except Exception as e:
-            print(f"Gradient over/underflow issues at step {i + 1}", e)
+        with torch.autograd.set_detect_anomaly(True):
+            loss.backward()
 
         optimizer.step()
         train_losses[i] = loss.item()
 
-        # if it is too slow, maybe we can log eval values per 100 steps each, for example
         if i % eval_every == 0:
-            eval_values[i // eval_every] = env.evaluate(policy, n_samples=eval_samples, ranking_length=ranking_length)
+            eval_values[i // eval_every] = env.evaluate(
+                policy, n_samples=eval_samples, ranking_length=ranking_length
+            )
 
     training_end = time.time()
     compute_time = training_end - training_start
@@ -248,7 +207,7 @@ def train_PLPolicy_autoregressively(
     env: RecEnv,
     policy: PlackettLucePolicy,
     loss_type: str = "AutoRegressive",
-    n_steps: int = 10000,  # hyperparams are tentative, need to be checked
+    n_steps: int = 10000,
     batch_size: int = 32,
     ranking_length: int = 1,
     learning_rate: float = 1e-3,
@@ -269,42 +228,37 @@ def train_PLPolicy_autoregressively(
     for i in range(n_steps):
         state = env.reset(batch_size=batch_size, ranking_length=ranking_length)
 
-        # this part is step-by-step, computationally inefficient compared to gumble-topk trick
+        # The reference implementation recomputes scores at each position.
         for k in range(ranking_length):
             action = policy.sample_action_given_state(state)
             next_state, reward = env.step(action)
 
-            # TODO: Implement the autoregressive PolicyGradient loss at step k
-            # using policy.calc_log_prob_given_state(state, action) and reward.
-            # Accumulate into `loss` and `agg_reward` over the k steps.
             if k == 0:
                 joint_log_prob = torch.zeros_like(reward.squeeze(1))
                 agg_reward = torch.zeros_like(reward.squeeze(1))
-            joint_log_prob = joint_log_prob + policy.calc_log_prob_given_state(state, action)
+            joint_log_prob = joint_log_prob + policy.calc_log_prob_given_state(
+                state, action
+            )
             agg_reward = agg_reward + reward.squeeze(1).detach()
-            # Section 4.5: the total ranking reward weights every conditional
-            # log probability, including the effect of early choices on later rewards.
-            loss = -(agg_reward * joint_log_prob).mean()
-            # END TODO: autoregressive PolicyGradient loss
 
             # update the state (i.e., memory of previously sampled items)
             state = next_state
 
+        # Every conditional choice contributes to the total list reward.
+        loss = -(agg_reward * joint_log_prob).mean()
+
         optimizer.zero_grad()
 
-        try:
-            with torch.autograd.set_detect_anomaly(True):
-                loss.backward()
-
-        except Exception as e:
-            print(f"Gradient over/underflow issues at step {i + 1}", e)
+        with torch.autograd.set_detect_anomaly(True):
+            loss.backward()
 
         optimizer.step()
         train_losses[i] = loss.item()
 
-        # if it is too slow, maybe we can log eval values per 100 steps each, for example
         if i % eval_every == 0:
-            eval_values[i // eval_every] = env.evaluate(policy, n_samples=eval_samples, ranking_length=ranking_length)
+            eval_values[i // eval_every] = env.evaluate(
+                policy, n_samples=eval_samples, ranking_length=ranking_length
+            )
 
     training_end = time.time()
     compute_time = training_end - training_start

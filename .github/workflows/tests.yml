@@ -1,0 +1,33 @@
+name: CPU checks
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e .
+          python -m pip check
+      - name: Check policy and ranking behavior
+        run: |
+          python test.py
+          python -m unittest discover -p 'test_*.py'
+      - name: Exercise both experiment runners
+        run: |
+          python experiments.py --steps 3 --eval-every 2 --eval-samples 20 --final-samples 100 --output results/smoke
+          python ablation.py --steps 3 --seeds 0 1 --samples 100 --repeats 2 --output results/ablation
