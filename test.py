@@ -323,6 +323,7 @@ def test_pl_and_env():
         ranking_length=4,
     )
 
+    assert env_click.reward_type == policy_click.reward_type
     pred_click = policy_click.predict_value(
         user_ids,
         click_item_ids,
@@ -554,6 +555,7 @@ def test_pg():
     )
 
     _section("Setup")
+    assert env_pg.n_items == policy_pg.n_items
     _ok("RecEnv + SoftmaxPolicy initialized")
 
 
@@ -629,6 +631,7 @@ def test_pg():
     env_click = RecEnv(n_users=TEST_N_USERS, n_items=TEST_N_ITEMS, n_dim=TEST_DIM, reward_type="click")
     policy_click = SoftmaxPolicy(n_users=TEST_N_USERS, n_items=TEST_N_ITEMS, model_dim=TEST_DIM, reward_type="click")
 
+    assert env_click.reward_type == policy_click.reward_type
     pred_click = policy_click.predict_value(user_ids, item_ids)
     assert pred_click.shape == (8,), f"Expected shape (8,), got {pred_click.shape}"
     assert ((pred_click >= 0.0) & (pred_click <= 1.0)).all(), "Click predictions must be bounded in [0, 1]."

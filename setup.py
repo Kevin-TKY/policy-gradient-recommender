@@ -13,7 +13,7 @@ setup(
         "pl",
         "visualize",
         "experiments",
-        "test",
+        "ablation",
     ],
     install_requires=[
         "torch>=2.0.0",
@@ -31,6 +31,7 @@ setup(
         "console_scripts": [
             "recommender-visualize=visualize:main",
             "recommender-experiments=experiments:main",
+            "recommender-ablation=ablation:main",
         ],
     },
 )

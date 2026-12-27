@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="348" viewBox="0 0 1060 348" role="img" aria-labelledby="title desc">
+  <title id="title">Training time and reward for ten recommendations</title>
+  <desc id="desc">With exact PL, median training time falls from 5.08 to 1.87 seconds and average reward stays near 4.58. SwR cuts time to 1.72 seconds and reward to 2.86.</desc>
+  <style>
+    text{font-family:'DejaVu Sans',Arial,sans-serif;fill:#152c44;font-size:18px}
+    .heading{font-weight:700;font-size:20px}
+    .small{font-size:15px;fill:#476178}
+    .number{font-weight:700;font-size:18px}
+  </style>
+  <rect width="1060" height="348" rx="16" fill="#f5f8fb"/>
+  <text x="30" y="43" class="heading">Training method</text>
+  <text x="30" y="68" class="small">10 picks from 256 items</text>
+  <text x="295" y="43" class="heading">Training time</text>
+  <text x="295" y="68" class="small">Median over 5 runs · seconds</text>
+  <text x="682" y="43" class="heading">Reward per list</text>
+  <text x="682" y="68" class="small">5 seeds · diamond marks the mean</text>
+  <path d="M30 88H1030" stroke="#c9d7e4"/>
+  <path d="M295 102 V298" stroke="#d4dfe8"/><text x="295" y="325" text-anchor="middle" class="small">0</text>
+  <path d="M381 102 V298" stroke="#d4dfe8"/><text x="381" y="325" text-anchor="middle" class="small">2</text>
+  <path d="M467 102 V298" stroke="#d4dfe8"/><text x="467" y="325" text-anchor="middle" class="small">4</text>
+  <path d="M553 102 V298" stroke="#d4dfe8"/><text x="553" y="325" text-anchor="middle" class="small">6</text>
+  <path d="M682 102 V298" stroke="#d4dfe8"/><text x="682" y="325" text-anchor="middle" class="small">0</text>
+  <path d="M768 102 V298" stroke="#d4dfe8"/><text x="768" y="325" text-anchor="middle" class="small">2</text>
+  <path d="M854 102 V298" stroke="#d4dfe8"/><text x="854" y="325" text-anchor="middle" class="small">4</text>
+  <path d="M940 102 V298" stroke="#d4dfe8"/><text x="940" y="325" text-anchor="middle" class="small">6</text>
+  <text x="30" y="141" class="number">Sequential + PL</text>
+  <rect x="295" y="123" width="218.577" height="24" rx="4" fill="#345583"/>
+  <text x="621" y="141" text-anchor="end" class="number">5.08 s</text>
+  <path d="M831.60 135 H921.31" stroke="#345583" stroke-width="2" opacity=".5"/>
+  <circle cx="831.60" cy="135" r="5" fill="#f5f8fb" stroke="#345583" stroke-width="2"/>
+  <circle cx="870.67" cy="121" r="5" fill="#f5f8fb" stroke="#345583" stroke-width="2"/>
+  <circle cx="870.90" cy="149" r="5" fill="#f5f8fb" stroke="#345583" stroke-width="2"/>
+  <circle cx="897.47" cy="135" r="5" fill="#f5f8fb" stroke="#345583" stroke-width="2"/>
+  <circle cx="921.31" cy="135" r="5" fill="#f5f8fb" stroke="#345583" stroke-width="2"/>
+  <path d="M878.39 125l10 10 -10 10 -10 -10z" fill="#345583" stroke="white" stroke-width="1.5"/>
+  <text x="1029" y="141" text-anchor="end" class="number">4.567</text>
+  <text x="30" y="207" class="number">Gumbel-top-k + PL</text>
+  <rect x="295" y="189" width="80.337" height="24" rx="4" fill="#00796f"/>
+  <text x="621" y="207" text-anchor="end" class="number">1.87 s</text>
+  <path d="M832.93 201 H917.73" stroke="#00796f" stroke-width="2" opacity=".5"/>
+  <circle cx="832.93" cy="201" r="5" fill="#f5f8fb" stroke="#00796f" stroke-width="2"/>
+  <circle cx="870.44" cy="187" r="5" fill="#f5f8fb" stroke="#00796f" stroke-width="2"/>
+  <circle cx="874.11" cy="215" r="5" fill="#f5f8fb" stroke="#00796f" stroke-width="2"/>
+  <circle cx="900.62" cy="201" r="5" fill="#f5f8fb" stroke="#00796f" stroke-width="2"/>
+  <circle cx="917.73" cy="201" r="5" fill="#f5f8fb" stroke="#00796f" stroke-width="2"/>
+  <path d="M879.17 191l10 10 -10 10 -10 -10z" fill="#00796f" stroke="white" stroke-width="1.5"/>
+  <text x="1029" y="207" text-anchor="end" class="number">4.585</text>
+  <text x="30" y="273" class="number">Gumbel-top-k + SwR</text>
+  <rect x="295" y="255" width="74.034" height="24" rx="4" fill="#76459e"/>
+  <text x="621" y="273" text-anchor="end" class="number">1.72 s</text>
+  <path d="M756.47 267 H839.45" stroke="#76459e" stroke-width="2" opacity=".5"/>
+  <circle cx="756.47" cy="267" r="5" fill="#f5f8fb" stroke="#76459e" stroke-width="2"/>
+  <circle cx="793.24" cy="253" r="5" fill="#f5f8fb" stroke="#76459e" stroke-width="2"/>
+  <circle cx="803.74" cy="281" r="5" fill="#f5f8fb" stroke="#76459e" stroke-width="2"/>
+  <circle cx="831.49" cy="267" r="5" fill="#f5f8fb" stroke="#76459e" stroke-width="2"/>
+  <circle cx="839.45" cy="267" r="5" fill="#f5f8fb" stroke="#76459e" stroke-width="2"/>
+  <path d="M804.88 257l10 10 -10 10 -10 -10z" fill="#76459e" stroke="white" stroke-width="1.5"/>
+  <text x="1029" y="273" text-anchor="end" class="number">2.858</text>
+</svg>
