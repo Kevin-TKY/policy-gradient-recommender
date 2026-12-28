@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="770" viewBox="0 0 1060 770" role="img" aria-labelledby="title description" xml:lang="en">
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="870" viewBox="0 0 1060 870" role="img" aria-labelledby="title description" xml:lang="en">
   <title id="title">Sample a list without replacement • Compute the loss for the same list</title>
   <desc id="description">A, B and C start at 60%, 30% and 10%. After choosing A, the conditional probability of B is 30% ÷ (30% + 10%) = 75%. Both samplers draw A then B with probability 0.60 × 0.75 = 0.45. SwR reuses 0.30 for B, giving 0.18 inside the logarithm only.</desc>
   <style>
@@ -8,10 +8,14 @@
     .note{font-size:17px;fill:#425b71}
     .step{fill:white;font-weight:700}
     .formula{font-size:24px;font-weight:700}
-    .teal{fill:#007467}.plum{fill:#70429c}
+    .p60{fill:#184db8}.p30{fill:#a34100}.p10{fill:#465367}
+    .p75{fill:#006b70}.p25{fill:#9a2956}
+    .p45{fill:#306824}.p18{fill:#7436a2}
+    .value{font-weight:700}
+    .bar{font-size:20px;font-weight:700}
     .guide{fill:none;stroke:#637b91;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
   </style>
-  <rect width="1060" height="770" rx="16" fill="#f5f8fb"/>
+  <rect width="1060" height="870" rx="16" fill="#f5f8fb"/>
   <circle cx="52" cy="43" r="19" fill="#345583"/>
   <text x="52" y="49" text-anchor="middle" class="step">1</text>
   <text x="86" y="51" class="heading">Sample a list without replacement</text>
@@ -26,11 +30,11 @@
     <rect x="504" y="83" width="522" height="144" rx="12" fill="#fff" stroke="#cdd9e6" stroke-width="2"/>
     <text x="765" y="112" class="note">Sampled order</text>
     <rect x="694" y="125" width="53" height="52" rx="9" fill="#345583"/>
-    <rect x="783" y="125" width="53" height="52" rx="9" fill="#008576"/>
+    <rect x="783" y="125" width="53" height="52" rx="9" fill="#345583"/>
     <text x="720" y="158" class="step">A</text>
     <text x="809" y="158" class="step">B</text>
     <path class="guide" d="M755 151 H775 M768 144 L775 151 L768 158"/>
-    <text x="765" y="207" class="note"><tspan class="teal" font-weight="700">Exact PL</tspan> · P(A then B) = <tspan class="teal" font-weight="700">45%</tspan> for both samplers.</text>
+    <text x="765" y="207" class="note"><tspan class="p45" font-weight="700">Exact PL</tspan> · P(A then B) = <tspan class="p45" font-weight="700">45%</tspan> for both samplers.</text>
   </g>
   <path d="M34 252 H1026" stroke="#d3dfe9" stroke-width="2"/>
   <circle cx="52" cy="293" r="19" fill="#345583"/>
@@ -38,44 +42,46 @@
   <text x="86" y="301" class="heading">Compute the loss for the same list</text>
   <text x="1026" y="299" class="note" text-anchor="end">R = total reward for A and B</text>
 
-  <text x="34" y="350" class="label">First pick · A</text>
-  <text x="34" y="381" class="note">Both calculations start with P(A) = 60%.</text>
-  <rect x="456" y="331" width="570" height="62" rx="8" fill="#cdd9e6"/>
-  <path d="M464 331 H798 V393 H464 Q456 393 456 385 V339 Q456 331 464 331" fill="#345583"/>
-  <rect x="798" y="331" width="171" height="62" fill="#008576"/>
   <g text-anchor="middle">
-    <text x="627" y="369" class="step">A  60%</text>
-    <text x="883.5" y="369" class="step">B  30%</text>
-    <text x="997.5" y="358" font-size="16" font-weight="700">C</text>
-    <text x="997.5" y="380" style="font-size:16px">10%</text>
+    <text x="530" y="355" class="label">First pick · A</text>
+    <rect x="34" y="374" width="992" height="68" rx="10" fill="#dfe5ee"/>
+    <path d="M44 374 H629.2 V442 H44 Q34 442 34 432 V384 Q34 374 44 374" fill="#d4e5ff"/>
+    <rect x="629.2" y="374" width="297.6" height="68" fill="#ffe0bf"/>
+    <path d="M629.2 374 V442 M926.8 374 V442" stroke="white" stroke-width="3"/>
+    <text x="331.6" y="415" class="bar p60">A  60%</text>
+    <text x="778" y="415" class="bar p30">B  30%</text>
+    <text x="976.4" y="415" class="bar p10">C  10%</text>
+    <text x="530" y="477">Both calculations start with P(A) = <tspan class="value p60">60%</tspan> = <tspan class="value p60">0.60</tspan></text>
   </g>
+  <path class="guide" d="M530 493 V506 H276 V524 M268 516 L276 524 L284 516 M530 506 H784 V524 M776 516 L784 524 L792 516"/>
 
-  <path class="guide" d="M530 408 V419 H276 V440 M268 432 L276 440 L284 432 M530 419 H784 V440 M776 432 L784 440 L792 432"/>
-  <rect x="34" y="453" width="484" height="285" rx="12" fill="#e1f3ed"/>
-  <rect x="542" y="453" width="484" height="285" rx="12" fill="#efeaf9"/>
-  <text x="56" y="489" class="label teal">Exact PL</text>
-  <text x="564" y="489" class="label plum">SwR approximation</text>
-  <text x="56" y="520" class="note">Remove A, then rescale B and C.</text>
-  <text x="564" y="520" class="note">Keep A in the denominator when scoring B.</text>
-  <rect x="56" y="540" width="440" height="44" rx="6" fill="#cdd9e6"/>
-  <path d="M62 540 H386 V584 H62 Q56 584 56 578 V546 Q56 540 62 540" fill="#008576"/>
-  <rect x="564" y="540" width="440" height="44" rx="6" fill="#cdd9e6"/>
-  <path d="M570 540 H828 V584 H570 Q564 584 564 578 V546 Q564 540 570 540" fill="#345583"/>
-  <rect x="828" y="540" width="132" height="44" fill="#008576"/>
+  <rect x="34" y="537" width="484" height="302" rx="12" fill="#fff" stroke="#c8deca" stroke-width="2"/>
+  <rect x="542" y="537" width="484" height="302" rx="12" fill="#fff" stroke="#dfd3ec" stroke-width="2"/>
+  <text x="56" y="575" class="label p45">Exact PL</text>
+  <text x="564" y="575" class="label p18">SwR approximation</text>
+  <text x="56" y="606" class="note">Remove A, then rescale B and C.</text>
+  <text x="564" y="606" class="note">Keep A in the denominator when scoring B.</text>
+  <rect x="56" y="625" width="440" height="52" rx="7" fill="#f9dce9"/>
+  <path d="M63 625 H386 V677 H63 Q56 677 56 670 V632 Q56 625 63 625" fill="#bfefea"/>
+  <rect x="564" y="625" width="440" height="52" rx="7" fill="#dfe5ee"/>
+  <path d="M571 625 H828 V677 H571 Q564 677 564 670 V632 Q564 625 571 625" fill="#d4e5ff"/>
+  <rect x="828" y="625" width="132" height="52" fill="#ffe0bf"/>
+  <path d="M386 625 V677 M828 625 V677 M960 625 V677" stroke="white" stroke-width="3"/>
   <g text-anchor="middle">
-    <text x="221" y="569" class="step">B  75%</text>
-    <text x="441" y="569" font-weight="700">C  25%</text>
-    <text x="696" y="569" class="step">A  60%</text>
-    <text x="894" y="569" class="step">B  30%</text>
-    <text x="982" y="558" style="font-size:15px" font-weight="700">C</text>
-    <text x="982" y="576" style="font-size:15px">10%</text>
-    <text x="276" y="618">P(B | A first) = 30% ÷ (30% + 10%) = <tspan class="teal" font-weight="700">75%</tspan></text>
-    <text x="784" y="618">P(B) = 30% ÷ (60% + 30% + 10%) = <tspan class="plum" font-weight="700">30%</tspan></text>
-    <text x="276" y="658" class="formula">0.60 × 0.75 = <tspan class="teal">0.45</tspan></text>
-    <text x="784" y="658" class="formula">0.60 × 0.30 = <tspan class="plum">0.18</tspan></text>
-    <path d="M56 679 H496" stroke="#b6dcd2"/>
-    <path d="M564 679 H1004" stroke="#d9c8ec"/>
-    <text x="276" y="715" class="label">Loss = −R × log(<tspan class="teal">0.45</tspan>)</text>
-    <text x="784" y="715" class="label">Loss = −R × log(<tspan class="plum">0.18</tspan>)</text>
+    <text x="221" y="658" class="bar p75">B  75%</text>
+    <text x="441" y="658" class="bar p25">C  25%</text>
+    <text x="696" y="658" class="bar p60">A  60%</text>
+    <text x="894" y="658" class="bar p30">B  30%</text>
+    <text x="982" y="647" class="value p10" style="font-size:15px">C</text>
+    <text x="982" y="667" class="value p10" style="font-size:15px">10%</text>
+
+    <text x="276" y="714">P(B | A first) = <tspan class="value p30">30%</tspan> ÷ (<tspan class="value p30">30%</tspan> + <tspan class="value p10">10%</tspan>) = <tspan class="value p75">75%</tspan></text>
+    <text x="784" y="714">P(B) = <tspan class="value p30">30%</tspan> ÷ (<tspan class="value p60">60%</tspan> + <tspan class="value p30">30%</tspan> + <tspan class="value p10">10%</tspan>) = <tspan class="value p30">30%</tspan></text>
+    <text x="276" y="758" class="formula"><tspan class="p60">0.60</tspan> × <tspan class="p75">0.75</tspan> = <tspan class="p45">0.45</tspan></text>
+    <text x="784" y="758" class="formula"><tspan class="p60">0.60</tspan> × <tspan class="p30">0.30</tspan> = <tspan class="p18">0.18</tspan></text>
+    <path d="M56 780 H496" stroke="#c8deca" stroke-width="2"/>
+    <path d="M564 780 H1004" stroke="#dfd3ec" stroke-width="2"/>
+    <text x="276" y="816" class="label">Loss = −R × log(<tspan class="p45">0.45</tspan>)</text>
+    <text x="784" y="816" class="label">Loss = −R × log(<tspan class="p18">0.18</tspan>)</text>
   </g>
 </svg>
