@@ -2,9 +2,9 @@
 
 **English** · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md)
 
-Can a recommender learn to pick ten distinct items faster while keeping the same reward? This PyTorch project compares two ways to sample ranked lists and two ways to compute their policy gradients in a synthetic contextual bandit.
+Can a recommender learn faster while maintaining the quality of its recommendations? In this PyTorch experiment, each user receives a **ranked list of ten distinct items** from a catalog of 256. We sum the ten ratings for each list, then average those sums across evaluation lists to get the **mean list reward**.
 
-**The largest time saving came from changing the sampler.** With the exact Plackett–Luce (PL) loss, switching to Gumbel-top-k cut median training time from **5.08 s to 1.87 s**. Mean list reward stayed close to 4.58. Approximating the loss saved another 0.15 s and reduced mean reward to 2.86.
+**Changing the sampler saved the most time.** With the exact Plackett–Luce (PL) loss, switching from sequential sampling to Gumbel-top-k cut median training time from **5.08 s to 1.87 s**. Mean list reward stayed near 4.58. Keeping Gumbel-top-k and approximating the loss saved another 0.15 s, but mean list reward fell to 2.86.
 
 ![Median training time and mean reward over five seeds. Sequential PL earned 4.567, Gumbel-top-k with exact PL earned 4.585, and Gumbel-top-k with SwR earned 2.858.](docs/assets/controlled.svg)
 
@@ -12,13 +12,25 @@ Can a recommender learn to pick ten distinct items faster while keeping the same
 
 ## Learning from a list of recommendations
 
-A two-tower model scores each user–item pair with the dot product of their learned embeddings. The simulator returns a noisy rating for each selected item. The ranking policy learns to maximize the expected **sum of ratings** for the list.
+In this simulated contextual bandit, a two-tower model scores each item for a user by taking the dot product of their embeddings. The policy learns from the ratings it receives for the items it recommends.
 
-Two samplers produce the same distribution over lists for a fixed set of scores. **Sequential sampling** removes each chosen item before the next draw. **Gumbel-top-k** adds random noise to the scores once and selects the k largest perturbed scores. Both produce distinct items.
+### 1. Sample a ranked list
 
-![After A is selected, B’s probability rises from 30% to 75%. Exact PL uses 75% in the loss. SwR reuses 30%.](docs/assets/ranking.svg)
+We compare two ways to sample **without replacement**. For fixed scores, both produce the same Plackett–Luce distribution over ordered lists.
 
-In this example, both samplers draw A followed by B with probability **0.45**. The sampling-with-replacement (SwR) approximation reuses the original probabilities inside the loss, giving **0.18** inside the logarithm. That shortcut generally biases the gradient. The [batched exact implementation](pl.py) computes all the conditional probabilities from one set of scores.
+- **Sequential sampling** draws one item at a time, removing each selection before the next draw.
+- **Gumbel-top-k** adds independent Gumbel noise to each score once, then takes the k highest perturbed scores in descending order.
+
+### 2. Compute the loss for the sampled list
+
+REINFORCE weights the log probability of the sampled list by its total reward. **With either sampler, we can compute this log probability exactly or approximate it.**
+
+- **Exact PL** uses the conditional probability at each position, accounting for the items already selected.
+- **Sampling with replacement (SwR)** approximates the loss by reusing the original probabilities at every position. The sampled list still contains distinct items.
+
+![Either sampler can produce the ordered pair A, B. Exact PL uses B’s conditional probability of 75% after A. SwR uses B’s original 30% in the loss.](docs/assets/ranking.svg)
+
+Suppose we recommend two items from A (60%), B (30%) and C (10%). Once A is selected, the chance of B rises to 30% ÷ (30% + 10%) = 75%. Both samplers therefore produce `[A, B]` with probability **0.45**. SwR uses **0.18** inside the logarithm, which generally biases the gradient estimate. The [batched exact calculation](pl.py) reuses a single set of model scores for all positions.
 
 ## What changed the results?
 
